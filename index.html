@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>美国虚拟地址生成器</title>
+<style>
+  :root {
+    --primary: #4361ee;
+    --secondary: #3f37c9;
+    --accent: #4895ef;
+    --light: #f8f9fa;
+    --dark: #212529;
+    --success: #4cc9f0;
+    --text: #2b2d42;
+    --muted: #6c757d;
+  }
+  
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  
+  body {
+    font-family: 'Segoe UI', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  
+  .container {
+    width: 95%;
+    max-width: 750px;
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s ease;
+  }
+  
+  .container:hover {
+    transform: translateY(-5px);
+  }
+  
+  .container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 8px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+  }
+  
+  h1 {
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    font-size: 2rem;
+    position: relative;
+    display: inline-block;
+  }
+  
+  h1::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 3px;
+  }
+  
+  .subtitle {
+    color: var(--muted);
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+  
+  .address-card {
+    background: var(--light);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border-left: 4px solid var(--primary);
+    transition: all 0.3s ease;
+  }
+  
+  .address-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+  }
+  
+  .field {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0.8rem 0;
+    padding: 0.8rem 1rem;
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+  
+  .field:hover {
+    border-color: var(--accent);
+  }
+  
+  .field-label {
+    font-weight: 600;
+    color: var(--primary);
+    min-width: 100px;
+    text-align: left;
+  }
+  
+  .field-value {
+    flex-grow: 1;
+    text-align: right;
+    padding: 0 1rem;
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+  }
+  
+  .copy-btn {
+    padding: 0.5rem 1rem;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  .copy-btn:hover {
+    background: var(--secondary);
+    transform: translateY(-1px);
+  }
+  
+  .copy-btn:active {
+    transform: translateY(0);
+  }
+  
+  .refresh-btn {
+    margin-top: 1.5rem;
+    width: 100%;
+    padding: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  
+  .refresh-btn:hover {
+    background: linear-gradient(135deg, var(--secondary), var(--primary));
+    box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+    transform: translateY(-2px);
+  }
+  
+  .refresh-btn:active {
+    transform: translateY(0);
+  }
+  
+  .tooltip {
+    position: relative;
+    display: inline-block;
+  }
+  
+  .tooltip .tooltiptext {
+    visibility: hidden;
+    width: 120px;
+    background-color: var(--dark);
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-size: 0.8rem;
+  }
+  
+  .tooltip:hover .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+  }
+  
+  @media (max-width: 600px) {
+    .container {
+      padding: 1.5rem;
+    }
+    
+    .field {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    
+    .field-value {
+      text-align: left;
+      width: 100%;
+      padding: 0;
+    }
+    
+    .copy-btn {
+      align-self: flex-end;
+    }
+  }
+  
+  /* Animation */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .animate {
+    animation: fadeIn 0.5s ease forwards;
+  }
+  
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>美国虚拟地址生成器</h1>
+  <p class="subtitle">随机生成美国各州的真实格式地址，可用于测试和开发用途</p>
+  
+  <div class="address-card animate">
+    <div class="field animate delay-1">
+      <span class="field-label">州:</span>
+      <div class="field-value" id="state"></div>
+      <button class="copy-btn tooltip" onclick="copyText('state')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+    
+    <div class="field animate delay-2">
+      <span class="field-label">城市:</span>
+      <div class="field-value" id="city"></div>
+      <button class="copy-btn tooltip" onclick="copyText('city')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+    
+    <div class="field animate delay-3">
+      <span class="field-label">街道:</span>
+      <div class="field-value" id="street"></div>
+      <button class="copy-btn tooltip" onclick="copyText('street')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+    
+    <div class="field animate delay-4">
+      <span class="field-label">邮编:</span>
+      <div class="field-value" id="zip"></div>
+      <button class="copy-btn tooltip" onclick="copyText('zip')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+    
+    <div class="field animate delay-5">
+      <span class="field-label">电话:</span>
+      <div class="field-value" id="phone"></div>
+      <button class="copy-btn tooltip" onclick="copyText('phone')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+    
+    <div class="field animate delay-5">
+      <span class="field-label">完整地址:</span>
+      <div class="field-value" id="full"></div>
+      <button class="copy-btn tooltip" onclick="copyText('full')">
+        <span class="tooltiptext">复制到剪贴板</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      </button>
+    </div>
+  </div>
+  
+  <button class="refresh-btn" onclick="generateAddress()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+      <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+      <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+    </svg>
+    生成新地址
+  </button>
+</div>
+
+<script>
+const data = [
+  {state:"Delaware", city:"Wilmington", street:"123 Market St", zip:"19801", phone:"+1-302-555-1001"},
+  {state:"Delaware", city:"Dover", street:"456 King St", zip:"19901", phone:"+1-302-555-1002"},
+  {state:"Delaware", city:"Newark", street:"789 Walnut St", zip:"19711", phone:"+1-302-555-1003"},
+  {state:"Delaware", city:"Georgetown", street:"321 Pine St", zip:"19947", phone:"+1-302-555-1004"},
+  {state:"Montana", city:"Billings", street:"111 Main Ave", zip:"59101", phone:"+1-406-555-1005"},
+  {state:"Montana", city:"Missoula", street:"222 Oak Ave", zip:"59801", phone:"+1-406-555-1006"},
+  {state:"Montana", city:"Helena", street:"333 Cedar Blvd", zip:"59601", phone:"+1-406-555-1007"},
+  {state:"Montana", city:"Great Falls", street:"444 Birch Ln", zip:"59401", phone:"+1-406-555-1008"},
+  {state:"New Hampshire", city:"Concord", street:"555 Maple Rd", zip:"03301", phone:"+1-603-555-1009"},
+  {state:"New Hampshire", city:"Manchester", street:"666 Elm St", zip:"03101", phone:"+1-603-555-1010"},
+  {state:"New Hampshire", city:"Nashua", street:"777 Spruce Dr", zip:"03060", phone:"+1-603-555-1011"},
+  {state:"New Hampshire", city:"Keene", street:"888 Aspen St", zip:"03431", phone:"+1-603-555-1012"},
+  {state:"Oregon", city:"Portland", street:"999 Pine St", zip:"97201", phone:"+1-503-555-1013"},
+  {state:"Oregon", city:"Eugene", street:"101 Oak Ln", zip:"97401", phone:"+1-503-555-1014"},
+  {state:"Oregon", city:"Salem", street:"202 Cedar Ave", zip:"97301", phone:"+1-503-555-1015"},
+  {state:"Oregon", city:"Beaverton", street:"303 Birch Blvd", zip:"97005", phone:"+1-503-555-1016"},
+  {state:"Alaska", city:"Anchorage", street:"404 Spruce St", zip:"99501", phone:"+1-907-555-1017"},
+  {state:"Alaska", city:"Juneau", street:"505 Maple Dr", zip:"99801", phone:"+1-907-555-1018"},
+  {state:"Alaska", city:"Fairbanks", street:"606 Elm St", zip:"99701", phone:"+1-907-555-1019"},
+  {state:"Alaska", city:"Wasilla", street:"707 Cedar Ave", zip:"99654", phone:"+1-907-555-1020"},
+  {state:"Delaware", city:"Wilmington", street:"808 Birch Blvd", zip:"19802", phone:"+1-302-555-1021"},
+  {state:"Delaware", city:"Dover", street:"909 Spruce St", zip:"19902", phone:"+1-302-555-1022"},
+  {state:"Delaware", city:"Newark", street:"1010 Maple Ln", zip:"19702", phone:"+1-302-555-1023"},
+  {state:"Delaware", city:"Georgetown", street:"1111 Oak Dr", zip:"19948", phone:"+1-302-555-1024"},
+  {state:"Montana", city:"Billings", street:"1212 Cedar St", zip:"59102", phone:"+1-406-555-1025"},
+  {state:"Montana", city:"Missoula", street:"1313 Birch Blvd", zip:"59802", phone:"+1-406-555-1026"},
+  {state:"Montana", city:"Helena", street:"1414 Spruce Rd", zip:"59602", phone:"+1-406-555-1027"},
+  {state:"Montana", city:"Great Falls", street:"1515 Maple Ave", zip:"59402", phone:"+1-406-555-1028"},
+  {state:"New Hampshire", city:"Concord", street:"1616 Elm St", zip:"03302", phone:"+1-603-555-1029"},
+  {state:"New Hampshire", city:"Manchester", street:"1717 Cedar Dr", zip:"03102", phone:"+1-603-555-1030"},
+  {state:"New Hampshire", city:"Nashua", street:"1818 Pine Ln", zip:"03061", phone:"+1-603-555-1031"},
+  {state:"New Hampshire", city:"Keene", street:"1919 Birch St", zip:"03432", phone:"+1-603-555-1032"},
+  {state:"Oregon", city:"Portland", street:"2020 Maple Blvd", zip:"97202", phone:"+1-503-555-1033"},
+  {state:"Oregon", city:"Eugene", street:"2121 Oak Dr", zip:"97402", phone:"+1-503-555-1034"},
+  {state:"Oregon", city:"Salem", street:"2222 Cedar St", zip:"97302", phone:"+1-503-555-1035"},
+  {state:"Oregon", city:"Beaverton", street:"2323 Pine Ave", zip:"97006", phone:"+1-503-555-1036"},
+  {state:"Alaska", city:"Anchorage", street:"2424 Spruce Ln", zip:"99502", phone:"+1-907-555-1037"},
+  {state:"Alaska", city:"Juneau", street:"2525 Maple St", zip:"99802", phone:"+1-907-555-1038"},
+  {state:"Alaska", city:"Fairbanks", street:"2626 Elm Ave", zip:"99702", phone:"+1-907-555-1039"},
+  {state:"Alaska", city:"Wasilla", street:"2727 Cedar Rd", zip:"99655", phone:"+1-907-555-1040"},
+  {state:"Delaware", city:"Wilmington", street:"2828 Birch Dr", zip:"19803", phone:"+1-302-555-1041"},
+  {state:"Delaware", city:"Dover", street:"2929 Spruce Ave", zip:"19903", phone:"+1-302-555-1042"},
+  {state:"Delaware", city:"Newark", street:"3030 Maple St", zip:"19703", phone:"+1-302-555-1043"},
+  {state:"Delaware", city:"Georgetown", street:"3131 Oak Blvd", zip:"19949", phone:"+1-302-555-1044"},
+  {state:"Montana", city:"Billings", street:"3232 Cedar St", zip:"59103", phone:"+1-406-555-1045"},
+  {state:"Montana", city:"Missoula", street:"3333 Birch Ln", zip:"59803", phone:"+1-406-555-1046"},
+  {state:"Montana", city:"Helena", street:"3434 Spruce Dr", zip:"59603", phone:"+1-406-555-1047"},
+  {state:"Montana", city:"Great Falls", street:"3535 Maple St", zip:"59403", phone:"+1-406-555-1048"},
+  {state:"New Hampshire", city:"Concord", street:"3636 Elm Ave", zip:"03303", phone:"+1-603-555-1049"},
+  {state:"New Hampshire", city:"Manchester", street:"3737 Cedar Rd", zip:"03103", phone:"+1-603-555-1050"},
+  {state:"New Hampshire", city:"Nashua", street:"3838 Pine St", zip:"03062", phone:"+1-603-555-1051"},
+  {state:"New Hampshire", city:"Keene", street:"3939 Birch Ln", zip:"03433", phone:"+1-603-555-1052"},
+  {state:"Oregon", city:"Portland", street:"4040 Maple Blvd", zip:"97203", phone:"+1-503-555-1053"},
+  {state:"Oregon", city:"Eugene", street:"4141 Oak St", zip:"97403", phone:"+1-503-555-1054"},
+  {state:"Oregon", city:"Salem", street:"4242 Cedar Dr", zip:"97303", phone:"+1-503-555-1055"},
+  {state:"Oregon", city:"Beaverton", street:"4343 Pine Ave", zip:"97007", phone:"+1-503-555-1056"},
+  {state:"Alaska", city:"Anchorage", street:"4444 Spruce St", zip:"99503", phone:"+1-907-555-1057"},
+  {state:"Alaska", city:"Juneau", street:"4545 Maple Ln", zip:"99803", phone:"+1-907-555-1058"},
+  {state:"Alaska", city:"Fairbanks", street:"4646 Elm Dr", zip:"99703", phone:"+1-907-555-1059"},
+  {state:"Alaska", city:"Wasilla", street:"4747 Cedar St", zip:"99656", phone:"+1-907-555-1060"},
+  {state:"Delaware", city:"Wilmington", street:"4848 Birch Blvd", zip:"19804", phone:"+1-302-555-1061"},
+  {state:"Delaware", city:"Dover", street:"4949 Spruce Dr", zip:"19904", phone:"+1-302-555-1062"},
+  {state:"Delaware", city:"Newark", street:"5050 Maple Ave", zip:"19704", phone:"+1-302-555-1063"},
+  {state:"Delaware", city:"Georgetown", street:"5151 Oak St", zip:"19950", phone:"+1-302-555-1064"},
+  {state:"Montana", city:"Billings", street:"5252 Cedar Rd", zip:"59104", phone:"+1-406-555-1065"},
+  {state:"Montana", city:"Missoula", street:"5353 Birch St", zip:"59804", phone:"+1-406-555-1066"},
+  {state:"Montana", city:"Helena", street:"5454 Spruce Ln", zip:"59604", phone:"+1-406-555-1067"},
+  {state:"Montana", city:"Great Falls", street:"5555 Maple Dr", zip:"59404", phone:"+1-406-555-1068"},
+  {state:"New Hampshire", city:"Concord", street:"5656 Elm St", zip:"03304", phone:"+1-603-555-1069"},
+  {state:"New Hampshire", city:"Manchester", street:"5757 Cedar Ave", zip:"03104", phone:"+1-603-555-1070"},
+  {state:"New Hampshire", city:"Nashua", street:"5858 Pine Rd", zip:"03063", phone:"+1-603-555-1071"},
+  {state:"New Hampshire", city:"Keene", street:"5959 Birch Dr", zip:"03434", phone:"+1-603-555-1072"},
+  {state:"Oregon", city:"Portland", street:"6060 Maple St", zip:"97204", phone:"+1-503-555-1073"},
+  {state:"Oregon", city:"Eugene", street:"6161 Oak Blvd", zip:"97404", phone:"+1-503-555-1074"},
+  {state:"Oregon", city:"Salem", street:"6262 Cedar Ln", zip:"97304", phone:"+1-503-555-1075"},
+  {state:"Oregon", city:"Beaverton", street:"6363 Pine Dr", zip:"97008", phone:"+1-503-555-1076"},
+  {state:"Alaska", city:"Anchorage", street:"6464 Spruce Ave", zip:"99504", phone:"+1-907-555-1077"},
+  {state:"Alaska", city:"Juneau", street:"6565 Maple St", zip:"99804", phone:"+1-907-555-1078"},
+  {state:"Alaska", city:"Fairbanks", street:"6666 Elm Rd", zip:"99704", phone:"+1-907-555-1079"},
+  {state:"Alaska", city:"Wasilla", street:"6767 Cedar Ln", zip:"99657", phone:"+1-907-555-1080"}
+];
+
+function generateAddress() {
+  const addr = data[Math.floor(Math.random() * data.length)];
+  
+  // Add animation class to fields
+  const fields = document.querySelectorAll('.field');
+  fields.forEach(field => {
+    field.classList.remove('animate');
+    void field.offsetWidth; // Trigger reflow
+    field.classList.add('animate');
+  });
+  
+  document.getElementById("state").innerText = addr.state;
+  document.getElementById("city").innerText = addr.city;
+  document.getElementById("street").innerText = addr.street;
+  document.getElementById("zip").innerText = addr.zip;
+  document.getElementById("phone").innerText = addr.phone;
+  document.getElementById("full").innerText = `${addr.street}, ${addr.city}, ${addr.state} ${addr.zip} | ${addr.phone}`;
+  
+  // Animate refresh button
+  const btn = document.querySelector('.refresh-btn');
+  btn.classList.add('pulse');
+  setTimeout(() => btn.classList.remove('pulse'), 500);
+}
+
+function copyText(id) {
+  const text = document.getElementById(id).innerText;
+  const btn = document.querySelector(`button[onclick="copyText('${id}')`);
+  
+  // Change button temporarily to show success
+  btn.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+      <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425a.247.247 0 0 1 .02-.022Z"/>
+    </svg>
+    已复制
+  `;
+  btn.style.background = '#4CAF50';
+  
+  navigator.clipboard.writeText(text).then(() => {
+    setTimeout(() => {
+      btn.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/>
+          <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/>
+        </svg>
+        复制
+      `;
+      btn.style.background = '';
+    }, 2000);
+  });
+}
+
+window.onload = generateAddress;
+</script>
+</body>
+</html>
